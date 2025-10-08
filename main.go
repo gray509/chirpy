@@ -1,77 +1,35 @@
 package main
 
 import (
-	"encoding/json"
-	"fmt"
+	"database/sql"
 	"log"
 	"net/http"
+	"os"
 	"sync/atomic"
+
+	"github.com/gray509/chirpy/internal/database"
+	"github.com/joho/godotenv"
+	_ "github.com/lib/pq"
 )
 
 type apiConfig struct {
 	fileserverHits atomic.Int32
-}
-
-func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cfg.fileserverHits.Add(1)
-		next.ServeHTTP(w, r)
-	})
-}
-
-func (cfg *apiConfig) metricsHandler(res http.ResponseWriter, req *http.Request) {
-	s := fmt.Sprintf("<html><body><h1>Welcome, Chirpy Admin</h1><p>Chirpy has been visited %d times!</p></body</html>", cfg.fileserverHits.Load())
-	res.Header().Set("Content-Type", "text/html")
-	res.Write([]byte(s))
-
-}
-
-func (cfg *apiConfig) resetMetricsHandler(res http.ResponseWriter, req *http.Request) {
-	cfg.fileserverHits.Store(0)
-	s := "Hits: 0"
-	res.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	res.Write([]byte(s))
-
+	dbQ            *database.Queries
 }
 
 func main() {
-	apicfg := &apiConfig{}
+	godotenv.Load()
+	dbURL := os.Getenv("DB_URL")
+	db, err := sql.Open("postgres", dbURL)
+	if err != nil {
+		log.Fatal(err)
+	}
+	dbQueries := database.New(db)
+
+	apicfg := &apiConfig{dbQ: dbQueries}
 	serMux := http.NewServeMux()
 
-	// handlers
-	handler := func(res http.ResponseWriter, req *http.Request) {
-		res.WriteHeader(http.StatusOK)
-		res.Write([]byte(http.StatusText(http.StatusOK)))
-		res.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	}
-
 	apphandler := http.StripPrefix("/app", http.FileServer(http.Dir(".")))
-	validateChirpHandler := func(w http.ResponseWriter, r *http.Request) {
-		type reqBody struct {
-			Body string `json:"body"`
-		}
-		type isValid struct {
-			Valid bool `json:"valid"`
-		}
-
-		decoder := json.NewDecoder(r.Body)
-		rBody := reqBody{}
-		err := decoder.Decode(&rBody)
-		if err != nil {
-			resWithErr(w, http.StatusInternalServerError, "Couldn't decode json", err)
-			return
-		}
-
-		if len(rBody.Body) > 140 {
-			resWithErr(w, http.StatusBadRequest, "Exceeded character limit", err)
-			return
-		}
-		valid := isValid{
-			Valid: true,
-		}
-		respondWithJSON(w, http.StatusOK, valid)
-
-	}
 
 	//endpoints
 	serMux.Handle("/app/", apicfg.middlewareMetricsInc(apphandler))

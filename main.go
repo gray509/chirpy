@@ -15,6 +15,7 @@ import (
 type apiConfig struct {
 	fileserverHits atomic.Int32
 	dbQ            *database.Queries
+	platform       string
 }
 
 func main() {
@@ -26,17 +27,19 @@ func main() {
 	}
 	dbQueries := database.New(db)
 
-	apicfg := &apiConfig{dbQ: dbQueries}
+	apicfg := &apiConfig{dbQ: dbQueries, platform: os.Getenv("PLATFORM")}
 	serMux := http.NewServeMux()
 
 	apphandler := http.StripPrefix("/app", http.FileServer(http.Dir(".")))
-
 	//endpoints
 	serMux.Handle("/app/", apicfg.middlewareMetricsInc(apphandler))
-	serMux.HandleFunc("POST /admin/reset", apicfg.resetMetricsHandler)
+	serMux.HandleFunc("POST /admin/reset", apicfg.resetHandler)
 	serMux.HandleFunc("GET /admin/metrics", apicfg.metricsHandler)
 	serMux.HandleFunc("GET /api/healthz", handler)
-	serMux.HandleFunc("POST /api/validate_chirp", validateChirpHandler)
+	serMux.HandleFunc("POST /api/users", apicfg.addUsersHandler)
+	serMux.HandleFunc("POST /api/chirps", apicfg.addChirpsHandler)
+	serMux.HandleFunc("GET /api/chirps", apicfg.getAllChirpsHandler)
+	serMux.HandleFunc("GET /api/chirps/{chirpID}", apicfg.getChirpsHandler)
 	server := &http.Server{
 		Handler: serMux,
 		Addr:    ":8080",

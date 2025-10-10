@@ -6,10 +6,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/gray509/chirpy/internal/auth"
+	"github.com/gray509/chirpy/internal/database"
 )
 
-type r_email struct {
-	Email string `json:"email"`
+type r_email_pass struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 type User struct {
 	ID        uuid.UUID `json:"id"`
@@ -20,13 +23,22 @@ type User struct {
 
 func (cfg *apiConfig) addUsersHandler(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
-	rBody := r_email{}
+	rBody := r_email_pass{}
 	err := decoder.Decode(&rBody)
 	if err != nil {
 		resWithErr(w, http.StatusInternalServerError, "Couldn't decode json", err)
 		return
 	}
-	user, err := cfg.dbQ.CreateUser(r.Context(), rBody.Email)
+	hashedPass, err := auth.HashPassword(rBody.Password)
+	if err != nil {
+		resWithErr(w, http.StatusInternalServerError, "Couldn't hash password", err)
+		return
+	}
+
+	user, err := cfg.dbQ.CreateUser(r.Context(), database.CreateUserParams{
+		Email:          rBody.Email,
+		HashedPassword: hashedPass,
+	})
 	if err != nil {
 		resWithErr(w, http.StatusInternalServerError, "Error with database", err)
 		return

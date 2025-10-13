@@ -1,6 +1,10 @@
 package auth
 
 import (
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -33,16 +37,35 @@ func ValidateJWT(tokenString, tokenSecret string) (uuid.UUID, error) {
 		},
 	)
 	if err != nil {
-		return uuid.UUID{}, err
+		return uuid.Nil, err
 	}
 	userString, err := token.Claims.GetSubject()
 	if err != nil {
-		return uuid.UUID{}, err
+		return uuid.Nil, err
 	}
 	id, err := uuid.Parse(userString)
 	if err != nil {
-		return uuid.UUID{}, err
+		return uuid.Nil, err
 	}
 	return id, nil
 
+}
+
+func GetBearerToken(headers http.Header) (string, error) {
+	token_string := headers.Get("Authorization")
+	if token_string == "" {
+		return "", fmt.Errorf("there is no authorization token")
+	}
+	return token_string[7:], nil
+
+}
+
+func MakeRefreshToken() (string, error) {
+	key := make([]byte, 32)
+	_, err := rand.Read(key)
+	if err != nil {
+		return "", err
+	}
+	token := hex.EncodeToString(key)
+	return token, nil
 }

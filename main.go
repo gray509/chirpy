@@ -16,6 +16,7 @@ type apiConfig struct {
 	fileserverHits atomic.Int32
 	dbQ            *database.Queries
 	platform       string
+	secret         string
 }
 
 func main() {
@@ -27,7 +28,7 @@ func main() {
 	}
 	dbQueries := database.New(db)
 
-	apicfg := &apiConfig{dbQ: dbQueries, platform: os.Getenv("PLATFORM")}
+	apicfg := &apiConfig{dbQ: dbQueries, platform: os.Getenv("PLATFORM"), secret: os.Getenv("SECRET")}
 	serMux := http.NewServeMux()
 
 	apphandler := http.StripPrefix("/app", http.FileServer(http.Dir(".")))

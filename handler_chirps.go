@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/gray509/chirpy/internal/auth"
 	"github.com/gray509/chirpy/internal/database"
 )
 
@@ -25,21 +26,35 @@ type Chirps struct {
 const MAX_CHAR = 140
 
 func (cfg *apiConfig) addChirpsHandler(w http.ResponseWriter, r *http.Request) {
+	// getting token for authorization
+	token, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		resWithErr(w, http.StatusInternalServerError, "Error getting token", err)
+		return
+	}
+	// validating token
+	userId, err := auth.ValidateJWT(token, cfg.secret)
+	if err != nil {
+		resWithErr(w, http.StatusUnauthorized, "Error validating token", err)
+		return
+	}
+	// decoding Json
 	decoder := json.NewDecoder(r.Body)
 	rBody := r_userId_body{}
-	err := decoder.Decode(&rBody)
+	err = decoder.Decode(&rBody)
 	if err != nil {
 		resWithErr(w, http.StatusInternalServerError, "Couldn't decode json", err)
 		return
 	}
-
+	// checking character limit
 	if len(rBody.Body) > MAX_CHAR {
 		resWithErr(w, http.StatusBadRequest, "Exceeded character limit", err)
 		return
 	}
 	body := cleanBody(rBody.Body)
 
-	chirp, err := cfg.dbQ.CreateChirp(r.Context(), database.CreateChirpParams{Body: body, UserID: rBody.User_id})
+	// creating chirp db
+	chirp, err := cfg.dbQ.CreateChirp(r.Context(), database.CreateChirpParams{Body: body, UserID: userId})
 	if err != nil {
 		resWithErr(w, http.StatusInternalServerError, "Database issue", err)
 		return

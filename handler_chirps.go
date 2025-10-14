@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -29,15 +30,17 @@ func (cfg *apiConfig) addChirpsHandler(w http.ResponseWriter, r *http.Request) {
 	// getting token for authorization
 	token, err := auth.GetBearerToken(r.Header)
 	if err != nil {
-		resWithErr(w, http.StatusInternalServerError, "Error getting token", err)
+		resWithErr(w, http.StatusUnauthorized, "Error getting header jwt token", err)
 		return
 	}
+	log.Printf("Access: %s", token)
 	// validating token
 	userId, err := auth.ValidateJWT(token, cfg.secret)
 	if err != nil {
 		resWithErr(w, http.StatusUnauthorized, "Error validating token", err)
 		return
 	}
+
 	// decoding Json
 	decoder := json.NewDecoder(r.Body)
 	rBody := r_userId_body{}

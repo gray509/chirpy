@@ -42,6 +42,8 @@ func main() {
 	serMux.HandleFunc("GET /api/chirps", apicfg.getAllChirpsHandler)
 	serMux.HandleFunc("GET /api/chirps/{chirpID}", apicfg.getChirpsHandler)
 	serMux.HandleFunc("POST /api/login", apicfg.loginHandler)
+	serMux.HandleFunc("POST /api/refresh", apicfg.refreshHandler)
+	serMux.HandleFunc("POST /api/revoke", apicfg.revokeHandler)
 	server := &http.Server{
 		Handler: serMux,
 		Addr:    ":8080",

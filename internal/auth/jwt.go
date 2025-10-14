@@ -3,8 +3,10 @@ package auth
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -52,11 +54,16 @@ func ValidateJWT(tokenString, tokenSecret string) (uuid.UUID, error) {
 }
 
 func GetBearerToken(headers http.Header) (string, error) {
-	token_string := headers.Get("Authorization")
-	if token_string == "" {
+	auth := headers.Get("Authorization")
+	if auth == "" {
 		return "", fmt.Errorf("there is no authorization token")
 	}
-	return token_string[7:], nil
+	token_string := strings.Split(auth, " ")
+	if len(token_string) < 2 || token_string[0] != "Bearer" {
+		return "", errors.New("malformed authorization header")
+	}
+
+	return token_string[1], nil
 
 }
 

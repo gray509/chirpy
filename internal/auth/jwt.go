@@ -76,3 +76,17 @@ func MakeRefreshToken() (string, error) {
 	token := hex.EncodeToString(key)
 	return token, nil
 }
+
+func GetAPIKey(headers http.Header) (string, error) {
+	auth := headers.Get("Authorization")
+	if auth == "" {
+		return "", fmt.Errorf("there is no authorization token")
+	}
+	apikey_string := strings.Split(auth, " ")
+	if len(apikey_string) < 2 || apikey_string[0] != "ApiKey" {
+		return "", errors.New("malformed authorization header")
+	}
+
+	return apikey_string[1], nil
+
+}

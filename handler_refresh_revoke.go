@@ -15,7 +15,6 @@ type JWTtoken struct {
 
 func (cfg *apiConfig) refreshHandler(w http.ResponseWriter, r *http.Request) {
 	headerRefreshToken, err := auth.GetBearerToken(r.Header)
-	log.Printf("refresh: %s", headerRefreshToken)
 	if err != nil {
 		resWithErr(w, http.StatusInternalServerError, "Error getting header refresh token", err)
 		return

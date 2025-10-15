@@ -17,6 +17,7 @@ type apiConfig struct {
 	dbQ            *database.Queries
 	platform       string
 	secret         string
+	apiKey         string
 }
 
 func main() {
@@ -28,22 +29,28 @@ func main() {
 	}
 	dbQueries := database.New(db)
 
-	apicfg := &apiConfig{dbQ: dbQueries, platform: os.Getenv("PLATFORM"), secret: os.Getenv("SECRET")}
+	apicfg := &apiConfig{dbQ: dbQueries, platform: os.Getenv("PLATFORM"), secret: os.Getenv("SECRET"), apiKey: os.Getenv("POLKA_KEY")}
 	serMux := http.NewServeMux()
 
 	apphandler := http.StripPrefix("/app", http.FileServer(http.Dir(".")))
 	//endpoints
 	serMux.Handle("/app/", apicfg.middlewareMetricsInc(apphandler))
 	serMux.HandleFunc("POST /admin/reset", apicfg.resetHandler)
-	serMux.HandleFunc("GET /admin/metrics", apicfg.metricsHandler)
-	serMux.HandleFunc("GET /api/healthz", handler)
 	serMux.HandleFunc("POST /api/users", apicfg.addUsersHandler)
 	serMux.HandleFunc("POST /api/chirps", apicfg.addChirpsHandler)
-	serMux.HandleFunc("GET /api/chirps", apicfg.getAllChirpsHandler)
-	serMux.HandleFunc("GET /api/chirps/{chirpID}", apicfg.getChirpsHandler)
 	serMux.HandleFunc("POST /api/login", apicfg.loginHandler)
 	serMux.HandleFunc("POST /api/refresh", apicfg.refreshHandler)
 	serMux.HandleFunc("POST /api/revoke", apicfg.revokeHandler)
+	serMux.HandleFunc("POST /api/polka/webhooks", apicfg.webhooksHandler)
+
+	serMux.HandleFunc("GET /admin/metrics", apicfg.metricsHandler)
+	serMux.HandleFunc("GET /api/healthz", handler)
+	serMux.HandleFunc("GET /api/chirps", apicfg.getChirpsHandler)
+
+	serMux.HandleFunc("PUT /api/users", apicfg.updateUsersHandler)
+
+	serMux.HandleFunc("DELETE /api/chirps/{chirpID}", apicfg.deleteChirpsHandler)
+
 	server := &http.Server{
 		Handler: serMux,
 		Addr:    ":8080",

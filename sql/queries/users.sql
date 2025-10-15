@@ -15,3 +15,14 @@ DELETE FROM users;
 -- name: GetUserByEmail :one
 SELECT * FROM users
 WHERE email = $1;
+
+-- name: UpdateEmailPass :one
+UPDATE users
+SET updated_at = NOW(), email = $1, hashed_password = $2
+WHERE id = $3
+RETURNING *;
+
+-- name: UpadateRedStatus :exec
+UPDATE users
+SET updated_at = NOW(), is_chirpy_red = $1
+WHERE id = $2;
